@@ -1,26 +1,59 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #060b16;
+  --surface: #0c1324;
+  --surface-muted: #121c32;
+  --border: #1f2a44;
+  --text: #f8fbff;
+  --text-muted: #9cb3d8;
+  --accent: #3d8cff;
+  --accent-soft: rgba(61, 140, 255, 0.14);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: radial-gradient(circle at top, #0e162b 0%, #050912 70%);
+  color: var(--text);
+  font-family:
+    var(--font-geist-sans),
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  min-height: 100vh;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@layer utilities {
+  .glass-panel {
+    background: rgba(12, 19, 36, 0.78);
+    border: 1px solid rgba(61, 140, 255, 0.14);
+    box-shadow: 0 20px 60px rgba(2, 12, 33, 0.45);
+    backdrop-filter: blur(18px);
+  }
+
+  .divider-line {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(61, 140, 255, 0.4) 45%,
+      rgba(255, 209, 102, 0.5) 55%,
+      transparent 100%
+    );
+  }
+
+  .scroll-smooth {
+    scroll-behavior: smooth;
+  }
 }

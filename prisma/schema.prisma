@@ -1,0 +1,159 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  MEMBER
+}
+
+enum PlanStatus {
+  DRAFT
+  ACTIVE
+  WRAPPED
+}
+
+enum TaskStatus {
+  DRAFT
+  PLANNED
+  IN_PROGRESS
+  COMPLETE
+  BLOCKED
+  SKIPPED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TaskCategory {
+  DEEP_WORK
+  OPERATIONS
+  HEALTH
+  PERSONAL
+  STRATEGY
+}
+
+enum CheckpointType {
+  MORNING
+  MIDDAY
+  EVENING
+}
+
+enum RitualType {
+  MORNING
+  RESET
+  EVENING
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  avatarColor  String    @default("#f97316")
+  timezone     String    @default("UTC")
+  role         UserRole  @default(MEMBER)
+  bio          String?   @db.Text
+  plans        Plan[]
+  sessions     Session[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Plan {
+  id             String           @id @default(uuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id])
+  planDate       DateTime
+  focusStatement String?
+  priorityTheme  String?
+  energyTarget   Int?             @db.SmallInt
+  confidence     Int?             @db.SmallInt
+  blockers       String?          @db.Text
+  summary        String?          @db.Text
+  status         PlanStatus       @default(DRAFT)
+  tasks          PlanTask[]
+  checkpoints    PlanCheckpoint[]
+  rituals        PlanRitual[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([userId, planDate])
+  @@index([planDate])
+}
+
+model PlanTask {
+  id          String       @id @default(uuid())
+  planId      String
+  plan        Plan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  title       String
+  detail      String?      @db.Text
+  status      TaskStatus   @default(PLANNED)
+  priority    TaskPriority @default(MEDIUM)
+  category    TaskCategory @default(DEEP_WORK)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  durationMin Int?         @db.SmallInt
+  order       Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([planId])
+  @@index([status])
+}
+
+model PlanCheckpoint {
+  id          String         @id @default(uuid())
+  planId      String
+  plan        Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+  checkpoint  CheckpointType
+  energyScore Int?           @db.SmallInt
+  moodScore   Int?           @db.SmallInt
+  reflection  String?        @db.Text
+  createdAt   DateTime       @default(now())
+
+  @@unique([planId, checkpoint])
+}
+
+model PlanRitual {
+  id          String     @id @default(uuid())
+  planId      String
+  plan        Plan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  label       String
+  ritualType  RitualType
+  instructions String?   @db.Text
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([planId])
+  @@index([ritualType])
+}
