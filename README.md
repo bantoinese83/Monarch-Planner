@@ -12,6 +12,25 @@ Daily mission control for operators who want ruthless focus, consistent energy r
 
 </div>
 
+---
+
+## Table of Contents
+
+1. [Stack](#stack)
+2. [Features](#features)
+3. [UI Preview](#ui-preview)
+4. [Getting Started](#getting-started)
+5. [Environment](#environment)
+6. [Core Scripts](#core-scripts)
+7. [Architecture](#architecture)
+8. [API Surface](#api-surface)
+9. [Data Model](#data-model)
+10. [Quality Gates](#quality-gates)
+11. [Deployment](#deployment)
+12. [Roadmap](#roadmap)
+
+---
+
 ## Stack
 
 - **Next.js 16 (App Router + Turbopack)**
@@ -45,7 +64,80 @@ npm run prisma:seed         # seeds Pilot Monarch demo account
 npm run dev
 ```
 
-Visit `http://localhost:3000`, sign in with the seeded credentials (see `.env`/`prisma/seed.ts`), and start drafting plans.
+Visit `http://localhost:3000`, sign in with the seeded credentials (`pilot@monarch.run` / `ChangeMe123!`), and start drafting plans.
+
+## Environment
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | ✅ | Neon/Postgres pooler connection string (`sslmode=require`) |
+| `JWT_SECRET` | ✅ | 64+ char secret for signing session tokens |
+| `SESSION_TTL_HOURS` | ➖ | Defaults to `18`. Controls JWT + session expiry |
+| `SEED_USER_*` | ➖ | Convenience credentials for `npm run prisma:seed` |
+
+> The project uses `dotenv` via `prisma.config.ts` and `prisma/seed.ts`. Next.js loads `.env` automatically during `dev`/`build`.
+
+## Core Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Turbopack dev server with hot reload and strict type checks |
+| `npm run build` / `start` | Production build and runtime |
+| `npm run prisma:migrate` | Applies schema changes to the configured database |
+| `npm run prisma:seed` | Inserts Pilot Monarch plan/ritual/task data |
+| `npm run prisma:generate` | Re-generates Prisma Client when schema changes |
+| `npm run format` | Prettier repo sweep |
+| `npm run lint` | ESLint (includes TypeScript + Next rules) |
+
+## Architecture
+
+```
+src/
+├── app/                 # Next.js App Router (SSR + API routes)
+│   ├── api/             # REST endpoints (auth, plans, tasks, checkpoints)
+│   ├── layout.tsx       # Root layout with providers + fonts
+│   └── page.tsx         # Planner entry point
+├── components/          # UI primitives and planner surface
+├── context/             # Auth + Planner providers (React Context API)
+├── hooks/               # Custom hooks (localStorage persistence, etc.)
+├── lib/                 # Prisma client, auth helpers, validators
+├── types/               # Centralized shared TypeScript types
+└── generated/           # (none) uses `@prisma/client` directly
+```
+
+- **State**: Auth session stored in localStorage + React Context. Planner state persisted per-day using a custom hook.
+- **API**: Each feature has an isolated route. Zod enforces payload shape before reaching Prisma.
+- **Error Handling**: API routes throw `AppError` with HTTP status codes; client surfaces `react-hot-toast` feedback.
+- **Styling**: Tailwind with custom theme tokens, glass panels, and animation utilities.
+
+## API Surface
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `POST /api/auth/login` | Email/password auth, returns `{ user, session }` |
+| `GET /api/auth/me` | Validates bearer token, returns fresh JWT + user |
+| `GET /api/plans?date=ISO` | Fetch plan for a specific day |
+| `POST /api/plans` | Upsert plan metadata (focus statement, vitals, status) |
+| `POST /api/tasks` | Create task on a plan |
+| `PATCH /api/tasks/:taskId` | Update task status or metadata |
+| `DELETE /api/tasks/:taskId` | Remove task from plan |
+| `POST /api/checkpoints` | Log AM/Midday/PM energy + reflection |
+
+All endpoints require an `Authorization: Bearer <token>` header except `auth/login`.
+
+## Data Model
+
+```
+User ─┬─< Plan ─┬─< PlanTask
+      │         ├─< PlanCheckpoint (MORNING/MIDDAY/EVENING)
+      │         └─< PlanRitual (MORNING/RESET/EVENING)
+      └─< Session (JWT-backed server session)
+```
+
+- `Plan` is unique per `userId + planDate` and tracks focus statements, energy/ confidence sliders, status, etc.
+- `PlanTask` stores cadenced work blocks (title, detail, timeline, priority, category, order).
+- `PlanCheckpoint` captures energy/mood snapshots through the day.
+- `PlanRitual` documents recurring rituals with completion timestamps.
 
 ## Quality Gates
 
@@ -61,7 +153,7 @@ CI should mirror this sequence to guarantee a 100/100 cleanliness score.
 
 ## Deployment
 
-Any modern provider works. For best DX:
+Any modern provider works. Recommended steps:
 
 1. Provision Neon/Postgres (pooler URL, `sslmode=require`).
 2. Set `DATABASE_URL`, `JWT_SECRET`, and optional `SESSION_TTL_HOURS`.
@@ -74,5 +166,7 @@ Any modern provider works. For best DX:
 - Team workspaces with RBAC + shared rituals
 - Mobile-first gesture flows
 - Insights feed (energy trends, blocker heatmaps)
+
+---
 
 PRs and ideas welcome. Keep it purposeful, pragmatic, and obsess over operator experience.
